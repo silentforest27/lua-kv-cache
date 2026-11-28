@@ -53,17 +53,14 @@ local function collect_keys(...)
                     end
                 end
                 table.sort(numeric)
-                if #numeric > 0 then
-                    for _, index in ipairs(numeric) do
-                        local value = arg[index]
-                        if value ~= nil then
-                            keys[#keys + 1] = value
-                        end
+                for _, index in ipairs(numeric) do
+                    local value = arg[index]
+                    if value ~= nil then
+                        keys[#keys + 1] = value
                     end
-                else
-                    for _, key in ipairs(others) do
-                        keys[#keys + 1] = key
-                    end
+                end
+                for _, key in ipairs(others) do
+                    keys[#keys + 1] = key
                 end
             else
                 keys[#keys + 1] = arg
@@ -97,8 +94,15 @@ end
 
 function Cache:purge()
     local removed = 0
+    local expired = {}
     for key, node in pairs(self._entries) do
         if self:_expired(node) then
+            expired[#expired + 1] = key
+        end
+    end
+    for _, key in ipairs(expired) do
+        local node = self._entries[key]
+        if node and self:_expired(node) then
             remove_node(self, node)
             self._entries[key] = nil
             self._size = self._size - 1
