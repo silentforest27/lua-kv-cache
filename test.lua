@@ -109,6 +109,25 @@ local vararg_results = c_mget2:mget("x", "y")
 assert_eq(vararg_results.x, 10, "mget() varargs lookup failed")
 assert_eq(vararg_results.y, 20, "mget() varargs lookup failed")
 
+-- Test mixed collection keys
+local c_mixed = Cache.new({ max_size = 10 })
+c_mixed:set("a", 1)
+c_mixed:set("b", 2)
+c_mixed:set("c", 3)
+local mixed_results = c_mixed:mget({ "a", b = true })
+assert_eq(mixed_results.a, 1, "mget() mixed collection failed")
+assert_eq(mixed_results.b, 2, "mget() mixed collection failed")
+local mixed_deleted = c_mixed:mdelete({ "a", b = true, "missing" })
+assert_eq(mixed_deleted, 2, "mdelete() mixed collection count failed")
+assert_eq(c_mixed:get("c"), 3, "mdelete() mixed collection removed wrong key")
+
+local c_mixed2 = Cache.new({ max_size = 10 })
+c_mixed2:set(1, "one")
+c_mixed2:set("two", "two")
+local mixed2_results = c_mixed2:mget({ [1] = true, two = true })
+assert_eq(mixed2_results[1], "one", "mget() mixed integer-key collection failed")
+assert_eq(mixed2_results.two, "two", "mget() mixed integer-key collection failed")
+
 -- Test Increment/Decrement
 local c_inc = Cache.new({ max_size = 10 })
 assert_eq(c_inc:increment("counter"), 1, "Inc missing key should start at 1")

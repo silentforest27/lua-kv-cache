@@ -312,9 +312,17 @@ local function expand_table(t, out)
     end
 
     if has_non_integer then
-        for key in pairs(t) do
+        for key, value in pairs(t) do
             if key ~= nil then
-                out[#out + 1] = key
+                if type(key) == "number" and key >= 1 and math.floor(key) == key then
+                    if type(value) == "boolean" then
+                        out[#out + 1] = key
+                    elseif value ~= nil then
+                        out[#out + 1] = value
+                    end
+                else
+                    out[#out + 1] = key
+                end
             end
         end
         return
@@ -453,7 +461,7 @@ function Cache:decrement(key, amount, ttl)
     elseif type(amount) ~= "number" then
         amount = tonumber(amount) or 0
     end
-    return self:increment(key, -amount, ttl) - (amount == 0 and 0 or 0)
+    return self:increment(key, -amount, ttl)
 end
 
 function Cache:get_or_set(key, default_value, ttl)
