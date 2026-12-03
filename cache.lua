@@ -10,6 +10,9 @@ local function is_expired(entry, t)
 end
 
 local function remove_node(self, entry)
+    if self.entries[entry.key] ~= entry then
+        return
+    end
     if entry.prev then
         entry.prev.next = entry.next
     else
