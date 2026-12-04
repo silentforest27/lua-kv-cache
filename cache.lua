@@ -91,6 +91,10 @@ local function resolve_ttl(self, ttl)
     if ttl == nil then
         ttl = self.default_ttl
     end
+    ttl = tonumber(ttl)
+    if ttl == nil then
+        ttl = tonumber(self.default_ttl) or 0
+    end
     return now() + ttl
 end
 
@@ -232,7 +236,11 @@ function Cache:touch(key, ttl)
         return false
     end
     if ttl ~= nil then
-        entry.expires = now() + ttl
+        local numeric_ttl = tonumber(ttl)
+        if numeric_ttl == nil then
+            numeric_ttl = tonumber(self.default_ttl) or 0
+        end
+        entry.expires = now() + numeric_ttl
     else
         entry.expires = resolve_ttl(self, nil)
     end
@@ -356,7 +364,9 @@ local function expand_table(t, out)
     table.sort(sorted_keys)
     for _, key in ipairs(sorted_keys) do
         local value = t[key]
-        if value ~= nil then
+        if type(value) == "boolean" then
+            out[#out + 1] = key
+        elseif value ~= nil then
             out[#out + 1] = value
         end
     end
@@ -437,7 +447,11 @@ function Cache:increment(key, amount, ttl)
         local new_value = base + amount
         entry.value = new_value
         if ttl ~= nil then
-            entry.expires = t + ttl
+            local numeric_ttl = tonumber(ttl)
+            if numeric_ttl == nil then
+                numeric_ttl = tonumber(self.default_ttl) or 0
+            end
+            entry.expires = t + numeric_ttl
         end
         move_to_tail(self, entry)
         return new_value
@@ -519,7 +533,11 @@ function Cache:getset(key, value, ttl)
         old_value = entry.value
         entry.value = value
         if ttl ~= nil then
-            entry.expires = t + ttl
+            local numeric_ttl = tonumber(ttl)
+            if numeric_ttl == nil then
+                numeric_ttl = tonumber(self.default_ttl) or 0
+            end
+            entry.expires = t + numeric_ttl
         end
         move_to_tail(self, entry)
     else
