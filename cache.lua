@@ -87,7 +87,7 @@ local function ensure_capacity(self)
     end
 end
 
-local function resolve_ttl(self, ttl)
+local function resolve_ttl(self, ttl, base)
     if ttl == nil then
         ttl = self.default_ttl
     end
@@ -95,7 +95,10 @@ local function resolve_ttl(self, ttl)
     if ttl == nil then
         ttl = tonumber(self.default_ttl) or 0
     end
-    return now() + ttl
+    if base == nil then
+        base = now()
+    end
+    return base + ttl
 end
 
 local function get_live_entry(self, key)
@@ -136,7 +139,7 @@ function Cache:set(key, value, ttl)
         return self
     end
     local t = now()
-    local expires = resolve_ttl(self, ttl)
+    local expires = resolve_ttl(self, ttl, t)
     local entry = self.entries[key]
     if entry and is_expired(entry, t) then
         remove_node(self, entry)
@@ -235,14 +238,15 @@ function Cache:touch(key, ttl)
     if not entry then
         return false
     end
+    local t = now()
     if ttl ~= nil then
         local numeric_ttl = tonumber(ttl)
         if numeric_ttl == nil then
             numeric_ttl = tonumber(self.default_ttl) or 0
         end
-        entry.expires = now() + numeric_ttl
+        entry.expires = t + numeric_ttl
     else
-        entry.expires = resolve_ttl(self, nil)
+        entry.expires = resolve_ttl(self, nil, t)
     end
     return true
 end
@@ -464,7 +468,7 @@ function Cache:increment(key, amount, ttl)
     append_node(self, {
         key = key,
         value = amount,
-        expires = resolve_ttl(self, ttl)
+        expires = resolve_ttl(self, ttl, t)
     })
     return amount
 end
