@@ -6,7 +6,7 @@ local function now()
 end
 
 local function is_expired(entry, t)
-    return entry.expires ~= nil and entry.expires <= t
+    return entry.expires ~= nil and entry.expires < t
 end
 
 local function remove_node(self, entry)
