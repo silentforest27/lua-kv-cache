@@ -65,8 +65,10 @@ local function move_to_tail(self, entry)
     end
 end
 
-local function purge_expired_silent(self)
-    local t = now()
+local function purge_expired_silent(self, t)
+    if t == nil then
+        t = now()
+    end
     local victim = self.head
     while victim do
         local nxt = victim.next
@@ -77,8 +79,8 @@ local function purge_expired_silent(self)
     end
 end
 
-local function ensure_capacity(self)
-    purge_expired_silent(self)
+local function ensure_capacity(self, t)
+    purge_expired_silent(self, t)
     if type(self.max_size) ~= "number" or self.max_size < 0 then
         return
     end
@@ -101,19 +103,72 @@ local function resolve_ttl(self, ttl, base)
     return base + ttl
 end
 
-local function get_live_entry(self, key)
+local function get_live_entry(self, key, t)
     if key == nil then
         return nil
+    end
+    if t == nil then
+        t = now()
     end
     local entry = self.entries[key]
     if not entry then
         return nil
     end
-    if is_expired(entry, now()) then
+    if is_expired(entry, t) then
         remove_node(self, entry)
         return nil
     end
     return entry
+end
+
+local function delete_entry(self, key, t)
+    if key == nil then
+        return false
+    end
+    local entry = self.entries[key]
+    if not entry then
+        return false
+    end
+    if t == nil then
+        t = now()
+    end
+    if is_expired(entry, t) then
+        remove_node(self, entry)
+        return false
+    end
+    remove_node(self, entry)
+    return true
+end
+
+local function set_entry(self, key, value, ttl, t)
+    if key == nil then
+        return self
+    end
+    if t == nil then
+        t = now()
+    end
+    local expires = resolve_ttl(self, ttl, t)
+    local entry = self.entries[key]
+    if entry and is_expired(entry, t) then
+        remove_node(self, entry)
+        entry = nil
+    end
+    if entry then
+        entry.value = value
+        entry.expires = expires
+        move_to_tail(self, entry)
+    else
+        ensure_capacity(self, t)
+        if type(self.max_size) == "number" and self.max_size <= 0 then
+            return self
+        end
+        append_node(self, {
+            key = key,
+            value = value,
+            expires = expires
+        })
+    end
+    return self
 end
 
 function Cache.new(options)
@@ -135,36 +190,12 @@ function Cache.new(options)
 end
 
 function Cache:set(key, value, ttl)
-    if key == nil then
-        return self
-    end
-    local t = now()
-    local expires = resolve_ttl(self, ttl, t)
-    local entry = self.entries[key]
-    if entry and is_expired(entry, t) then
-        remove_node(self, entry)
-        entry = nil
-    end
-    if entry then
-        entry.value = value
-        entry.expires = expires
-        move_to_tail(self, entry)
-    else
-        ensure_capacity(self)
-        if type(self.max_size) == "number" and self.max_size <= 0 then
-            return self
-        end
-        append_node(self, {
-            key = key,
-            value = value,
-            expires = expires
-        })
-    end
-    return self
+    return set_entry(self, key, value, ttl, now())
 end
 
 function Cache:get(key)
-    local entry = get_live_entry(self, key)
+    local t = now()
+    local entry = get_live_entry(self, key, t)
     if not entry then
         return nil
     end
@@ -173,7 +204,8 @@ function Cache:get(key)
 end
 
 function Cache:peek(key)
-    local entry = get_live_entry(self, key)
+    local t = now()
+    local entry = get_live_entry(self, key, t)
     if not entry then
         return nil
     end
@@ -181,7 +213,8 @@ function Cache:peek(key)
 end
 
 function Cache:exists(key)
-    return get_live_entry(self, key) ~= nil
+    local t = now()
+    return get_live_entry(self, key, t) ~= nil
 end
 
 function Cache:has(key)
@@ -189,19 +222,7 @@ function Cache:has(key)
 end
 
 function Cache:delete(key)
-    if key == nil then
-        return false
-    end
-    local entry = self.entries[key]
-    if not entry then
-        return false
-    end
-    if is_expired(entry, now()) then
-        remove_node(self, entry)
-        return false
-    end
-    remove_node(self, entry)
-    return true
+    return delete_entry(self, key, now())
 end
 
 function Cache:clear()
@@ -234,11 +255,11 @@ function Cache:purge()
 end
 
 function Cache:touch(key, ttl)
-    local entry = get_live_entry(self, key)
+    local t = now()
+    local entry = get_live_entry(self, key, t)
     if not entry then
         return false
     end
-    local t = now()
     if ttl ~= nil then
         local numeric_ttl = tonumber(ttl)
         if numeric_ttl == nil then
@@ -252,14 +273,15 @@ function Cache:touch(key, ttl)
 end
 
 function Cache:ttl(key)
-    local entry = get_live_entry(self, key)
+    local t = now()
+    local entry = get_live_entry(self, key, t)
     if not entry then
         return -1
     end
     if entry.expires == nil then
         return -1
     end
-    local remaining = entry.expires - now()
+    local remaining = entry.expires - t
     if remaining < 0 then
         remaining = 0
     end
@@ -267,10 +289,11 @@ function Cache:ttl(key)
 end
 
 function Cache:keys()
+    local t = now()
     local result = {}
     local node = self.head
     while node do
-        if not is_expired(node, now()) then
+        if not is_expired(node, t) then
             result[#result + 1] = node.key
         end
         node = node.next
@@ -279,10 +302,11 @@ function Cache:keys()
 end
 
 function Cache:values()
+    local t = now()
     local result = {}
     local node = self.head
     while node do
-        if not is_expired(node, now()) then
+        if not is_expired(node, t) then
             result[#result + 1] = node.value
         end
         node = node.next
@@ -291,10 +315,11 @@ function Cache:values()
 end
 
 function Cache:get_all()
+    local t = now()
     local result = {}
     local node = self.head
     while node do
-        if not is_expired(node, now()) then
+        if not is_expired(node, t) then
             result[node.key] = node.value
         end
         node = node.next
@@ -303,10 +328,11 @@ function Cache:get_all()
 end
 
 function Cache:size()
+    local t = now()
     local count = 0
     local node = self.head
     while node do
-        if not is_expired(node, now()) then
+        if not is_expired(node, t) then
             count = count + 1
         end
         node = node.next
@@ -392,9 +418,10 @@ function Cache:mset(t, ttl)
     if type(t) ~= "table" then
         return self
     end
+    local timestamp = now()
     for key, value in pairs(t) do
         if key ~= nil then
-            self:set(key, value, ttl)
+            set_entry(self, key, value, ttl, timestamp)
         end
     end
     return self
@@ -402,10 +429,17 @@ end
 
 function Cache:mget(...)
     local keys = collect_keys({...})
+    local t = now()
     local result = {}
     for _, key in ipairs(keys) do
         if key ~= nil then
-            result[key] = self:get(key)
+            local entry = get_live_entry(self, key, t)
+            if entry then
+                move_to_tail(self, entry)
+                result[key] = entry.value
+            else
+                result[key] = nil
+            end
         end
     end
     return result
@@ -413,9 +447,10 @@ end
 
 function Cache:mdelete(...)
     local keys = collect_keys({...})
+    local t = now()
     local count = 0
     for _, key in ipairs(keys) do
-        if key ~= nil and self:delete(key) then
+        if key ~= nil and delete_entry(self, key, t) then
             count = count + 1
         end
     end
@@ -461,7 +496,7 @@ function Cache:increment(key, amount, ttl)
         return new_value
     end
 
-    ensure_capacity(self)
+    ensure_capacity(self, t)
     if type(self.max_size) == "number" and self.max_size <= 0 then
         return amount
     end
@@ -493,7 +528,8 @@ function Cache:get_or_set(key, default_value, ttl)
         return default_value
     end
 
-    local entry = get_live_entry(self, key)
+    local t = now()
+    local entry = get_live_entry(self, key, t)
     if entry then
         move_to_tail(self, entry)
         return entry.value
@@ -503,7 +539,7 @@ function Cache:get_or_set(key, default_value, ttl)
     if type(default_value) == "function" then
         value = default_value()
     end
-    self:set(key, value, ttl)
+    set_entry(self, key, value, ttl, t)
     return value
 end
 
@@ -519,10 +555,11 @@ function Cache:setnx(key, value, ttl)
     if key == nil then
         return false
     end
-    if get_live_entry(self, key) then
+    local t = now()
+    if get_live_entry(self, key, t) then
         return false
     end
-    self:set(key, value, ttl)
+    set_entry(self, key, value, ttl, t)
     return self.entries[key] ~= nil
 end
 
@@ -548,7 +585,7 @@ function Cache:getset(key, value, ttl)
         if entry then
             remove_node(self, entry)
         end
-        self:set(key, value, ttl)
+        set_entry(self, key, value, ttl, t)
     end
     return old_value
 end
