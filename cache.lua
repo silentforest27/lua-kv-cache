@@ -172,15 +172,27 @@ local function set_entry(self, key, value, ttl, t)
 end
 
 function Cache.new(options)
-    options = options or {}
+    if type(options) ~= "table" then
+        options = {}
+    end
     local self = setmetatable({}, Cache)
     self.max_size = options.max_size
     if self.max_size == nil then
         self.max_size = 1000
+    else
+        local numeric_max_size = tonumber(self.max_size)
+        if numeric_max_size ~= nil then
+            self.max_size = numeric_max_size
+        end
     end
     self.default_ttl = options.default_ttl
     if self.default_ttl == nil then
         self.default_ttl = 3600
+    else
+        local numeric_default_ttl = tonumber(self.default_ttl)
+        if numeric_default_ttl ~= nil then
+            self.default_ttl = numeric_default_ttl
+        end
     end
     self.entries = {}
     self.head = nil
@@ -357,7 +369,9 @@ local function expand_table(t, out)
             if key ~= nil then
                 if type(key) == "number" and key >= 1 and math.floor(key) == key then
                     if type(value) == "boolean" then
-                        out[#out + 1] = key
+                        if value == true then
+                            out[#out + 1] = key
+                        end
                     elseif value ~= nil then
                         out[#out + 1] = value
                     end
@@ -373,7 +387,7 @@ local function expand_table(t, out)
     local has_entry = false
     for _, value in pairs(t) do
         has_entry = true
-        if type(value) ~= "boolean" then
+        if type(value) ~= "boolean" or value ~= true then
             all_boolean = false
         end
     end
@@ -395,7 +409,9 @@ local function expand_table(t, out)
     for _, key in ipairs(sorted_keys) do
         local value = t[key]
         if type(value) == "boolean" then
-            out[#out + 1] = key
+            if value == true then
+                out[#out + 1] = key
+            end
         elseif value ~= nil then
             out[#out + 1] = value
         end
