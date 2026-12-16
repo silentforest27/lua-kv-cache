@@ -376,7 +376,13 @@ local function expand_table(t, out)
                         out[#out + 1] = value
                     end
                 else
-                    out[#out + 1] = key
+                    if type(value) == "boolean" then
+                        if value == true then
+                            out[#out + 1] = key
+                        end
+                    else
+                        out[#out + 1] = key
+                    end
                 end
             end
         end

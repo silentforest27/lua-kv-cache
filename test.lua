@@ -290,4 +290,35 @@ while os.time() == start_peek do end
 assert_eq(c_peek_exp:peek("expired"), nil, "peek() should return nil for an expired key")
 assert_eq(c_peek_exp:exists("expired"), false, "peek() should remove an expired key")
 
+-- Test collection boolean markers
+local c_markers = Cache.new({ max_size = 10 })
+c_markers:set("a", 1)
+c_markers:set("b", 2)
+c_markers:set("c", 3)
+local marker_results = c_markers:mget({ a = true, b = false, c = 0 })
+assert_eq(marker_results.a, 1, "mget() should include true boolean markers")
+assert_eq(marker_results.b, nil, "mget() should ignore false boolean markers")
+assert_eq(marker_results.c, 3, "mget() should include non-boolean values for string keys")
+local marker_deleted = c_markers:mdelete({ a = false, b = true, c = true })
+assert_eq(marker_deleted, 2, "mdelete() should count only true boolean markers")
+assert_eq(c_markers:get("a"), 1, "mdelete() should not remove false-marked keys")
+assert_eq(c_markers:get("b"), nil, "mdelete() should remove true-marked keys")
+assert_eq(c_markers:get("c"), nil, "mdelete() should remove true-marked keys")
+
+local c_markers2 = Cache.new({ max_size = 10 })
+c_markers2:set("x", 10)
+local false_only = c_markers2:mget({ x = false })
+local false_only_count = 0
+for _ in pairs(false_only) do false_only_count = false_only_count + 1 end
+assert_eq(false_only_count, 0, "mget() should ignore an all-false marker table")
+assert_eq(c_markers2:get("x"), 10, "ignored false marker should not alter cache")
+
+local c_markers3 = Cache.new({ max_size = 10 })
+c_markers3:set("keep", 1)
+local mixed_marker_results = c_markers3:mget({ "keep", drop = false })
+assert_eq(mixed_marker_results.keep, 1, "mget() mixed collection should keep array values")
+local mixed_marker_count = 0
+for _ in pairs(mixed_marker_results) do mixed_marker_count = mixed_marker_count + 1 end
+assert_eq(mixed_marker_count, 1, "mget() mixed collection should ignore false markers")
+
 print("All tests passed!")
