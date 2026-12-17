@@ -1,6 +1,17 @@
 local Cache = {}
 Cache.__index = Cache
 
+local function normalize_option(value, default)
+    if value == nil then
+        return default
+    end
+    local numeric = tonumber(value)
+    if numeric ~= nil then
+        return numeric
+    end
+    return default
+end
+
 local function now()
     return os.time()
 end
@@ -176,24 +187,8 @@ function Cache.new(options)
         options = {}
     end
     local self = setmetatable({}, Cache)
-    self.max_size = options.max_size
-    if self.max_size == nil then
-        self.max_size = 1000
-    else
-        local numeric_max_size = tonumber(self.max_size)
-        if numeric_max_size ~= nil then
-            self.max_size = numeric_max_size
-        end
-    end
-    self.default_ttl = options.default_ttl
-    if self.default_ttl == nil then
-        self.default_ttl = 3600
-    else
-        local numeric_default_ttl = tonumber(self.default_ttl)
-        if numeric_default_ttl ~= nil then
-            self.default_ttl = numeric_default_ttl
-        end
-    end
+    self.max_size = normalize_option(options.max_size, 1000)
+    self.default_ttl = normalize_option(options.default_ttl, 3600)
     self.entries = {}
     self.head = nil
     self.tail = nil
