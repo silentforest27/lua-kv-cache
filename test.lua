@@ -321,4 +321,21 @@ local mixed_marker_count = 0
 for _ in pairs(mixed_marker_results) do mixed_marker_count = mixed_marker_count + 1 end
 assert_eq(mixed_marker_count, 1, "mget() mixed collection should ignore false markers")
 
+-- Test invalid cache options fall back to defaults
+local c_invalid_opts = Cache.new({ max_size = "not-a-number", default_ttl = {} })
+assert_eq(c_invalid_opts.max_size, 1000, "invalid max_size should fall back to default")
+assert_eq(c_invalid_opts.default_ttl, 3600, "invalid default_ttl should fall back to default")
+
+local c_negative_size = Cache.new({ max_size = -1 })
+assert_eq(c_negative_size.max_size, 1000, "negative max_size should fall back to default")
+
+local c_nan_size = Cache.new({ max_size = "nan" })
+assert_eq(c_nan_size.max_size, 1000, "non-finite max_size should fall back to default")
+
+local c_inf_size = Cache.new({ max_size = "inf" })
+assert_eq(c_inf_size.max_size, 1000, "infinite max_size should fall back to default")
+
+local c_invalid_ttl = Cache.new({ default_ttl = "bad" })
+assert_eq(c_invalid_ttl.default_ttl, 3600, "invalid default_ttl should fall back to default")
+
 print("All tests passed!")

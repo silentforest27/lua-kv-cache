@@ -6,10 +6,10 @@ local function normalize_option(value, default)
         return default
     end
     local numeric = tonumber(value)
-    if numeric ~= nil then
-        return numeric
+    if type(numeric) ~= "number" or numeric ~= numeric or numeric == math.huge or numeric == -math.huge then
+        return default
     end
-    return default
+    return numeric
 end
 
 local function now()
@@ -188,6 +188,9 @@ function Cache.new(options)
     end
     local self = setmetatable({}, Cache)
     self.max_size = normalize_option(options.max_size, 1000)
+    if self.max_size < 0 then
+        self.max_size = 1000
+    end
     self.default_ttl = normalize_option(options.default_ttl, 3600)
     self.entries = {}
     self.head = nil
