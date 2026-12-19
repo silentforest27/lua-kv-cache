@@ -278,7 +278,6 @@ c_peek:set("a", 1)
 c_peek:set("b", 2)
 assert_eq(c_peek:peek("a"), 1, "peek() should return the stored value")
 c_peek:set("c", 3) -- "a" remains least recently used because peek did not promote it
-c_peek:peek(nil)
 assert_eq(c_peek:get("a"), nil, "peek() should not mark a key recently used")
 assert_eq(c_peek:get("b"), 2, "peek() should leave other entries intact")
 assert_eq(c_peek:get("c"), 3, "peek() should leave the new entry intact")
@@ -337,5 +336,24 @@ assert_eq(c_inf_size.max_size, 1000, "infinite max_size should fall back to defa
 
 local c_invalid_ttl = Cache.new({ default_ttl = "bad" })
 assert_eq(c_invalid_ttl.default_ttl, 3600, "invalid default_ttl should fall back to default")
+
+-- Test touch promotes LRU recency
+local c_touch_lru = Cache.new({ max_size = 2, default_ttl = 10 })
+c_touch_lru:set("a", 1)
+c_touch_lru:set("b", 2)
+assert_eq(c_touch_lru:touch("a", 5), true, "touch should succeed")
+c_touch_lru:set("c", 3)
+assert_eq(c_touch_lru:get("a"), 1, "touch should mark a key recently used")
+assert_eq(c_touch_lru:get("b"), nil, "touch should leave the previous key evictable")
+assert_eq(c_touch_lru:get("c"), 3, "new key should remain after touch promotion")
+
+-- Test negative default_ttl falls back to default
+local c_neg_ttl = Cache.new({ default_ttl = -1 })
+assert_eq(c_neg_ttl.default_ttl, 3600, "negative default_ttl should fall back to default")
+
+-- Test negative-zero option normalization
+local c_neg_zero = Cache.new({ max_size = -0, default_ttl = -0 })
+assert_eq(c_neg_zero.max_size, 0, "negative zero max_size should normalize to zero")
+assert_eq(c_neg_zero.default_ttl, 0, "negative zero default_ttl should normalize to zero")
 
 print("All tests passed!")

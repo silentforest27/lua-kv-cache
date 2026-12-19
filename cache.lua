@@ -9,6 +9,9 @@ local function normalize_option(value, default)
     if type(numeric) ~= "number" or numeric ~= numeric or numeric == math.huge or numeric == -math.huge then
         return default
     end
+    if numeric == 0 then
+        numeric = 0
+    end
     return numeric
 end
 
@@ -192,6 +195,9 @@ function Cache.new(options)
         self.max_size = 1000
     end
     self.default_ttl = normalize_option(options.default_ttl, 3600)
+    if self.default_ttl < 0 then
+        self.default_ttl = 3600
+    end
     self.entries = {}
     self.head = nil
     self.tail = nil
@@ -279,6 +285,7 @@ function Cache:touch(key, ttl)
     else
         entry.expires = resolve_ttl(self, nil, t)
     end
+    move_to_tail(self, entry)
     return true
 end
 
