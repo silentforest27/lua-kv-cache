@@ -404,8 +404,8 @@ local function expand_table(t, out)
     end
 
     if all_boolean and has_entry then
-        for key in pairs(t) do
-            if key ~= nil then
+        for key, value in pairs(t) do
+            if key ~= nil and value == true then
                 out[#out + 1] = key
             end
         end
