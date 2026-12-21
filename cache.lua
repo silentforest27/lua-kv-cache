@@ -429,9 +429,11 @@ local function expand_table(t, out)
     end
 end
 
-local function collect_keys(args)
+local function collect_keys(...)
     local out = {}
-    for _, arg in ipairs(args) do
+    local count = select("#", ...)
+    for i = 1, count do
+        local arg = select(i, ...)
         if type(arg) == "table" then
             expand_table(arg, out)
         elseif arg ~= nil then
@@ -455,7 +457,7 @@ function Cache:mset(t, ttl)
 end
 
 function Cache:mget(...)
-    local keys = collect_keys({...})
+    local keys = collect_keys(...)
     local t = now()
     local result = {}
     for _, key in ipairs(keys) do
@@ -473,7 +475,7 @@ function Cache:mget(...)
 end
 
 function Cache:mdelete(...)
-    local keys = collect_keys({...})
+    local keys = collect_keys(...)
     local t = now()
     local count = 0
     for _, key in ipairs(keys) do
