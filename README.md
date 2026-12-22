@@ -44,6 +44,7 @@ cache:clear()
 - `set(key, value, ttl)` stores a value.
 - `get(key)` returns a value and marks it recently used.
 - `peek(key)` returns a value without changing LRU recency.
+- `pop(key)` / `take(key)` returns a value and removes it.
 - `mset(table, ttl)` stores multiple values.
 - `mget(keys)` returns values for multiple keys.
 - `exists(key)` / `has(key)` checks whether a key exists.

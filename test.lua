@@ -356,4 +356,14 @@ local c_neg_zero = Cache.new({ max_size = -0, default_ttl = -0 })
 assert_eq(c_neg_zero.max_size, 0, "negative zero max_size should normalize to zero")
 assert_eq(c_neg_zero.default_ttl, 0, "negative zero default_ttl should normalize to zero")
 
+-- Test pop
+local c_pop = Cache.new({ max_size = 10 })
+c_pop:set("p", 42)
+assert_eq(c_pop:pop("p"), 42, "pop() should return the stored value")
+assert_eq(c_pop:get("p"), nil, "pop() should remove the key")
+assert_eq(c_pop:size(), 0, "pop() should decrement size")
+assert_eq(c_pop:pop("missing"), nil, "pop() should return nil for a missing key")
+assert_eq(c_pop:pop(nil), nil, "pop() should handle nil keys")
+assert_eq(c_pop:take("absent"), nil, "take alias should work")
+
 print("All tests passed!")

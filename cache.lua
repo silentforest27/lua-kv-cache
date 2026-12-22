@@ -241,6 +241,20 @@ function Cache:delete(key)
     return delete_entry(self, key, now())
 end
 
+function Cache:pop(key)
+    if key == nil then
+        return nil
+    end
+    local t = now()
+    local entry = get_live_entry(self, key, t)
+    if not entry then
+        return nil
+    end
+    local value = entry.value
+    remove_node(self, entry)
+    return value
+end
+
 function Cache:clear()
     self.entries = {}
     self.head = nil
@@ -624,5 +638,6 @@ Cache.count = Cache.size
 Cache.mdel = Cache.mdelete
 Cache.remember = Cache.get_or_set
 Cache.fetch = Cache.get_or_set
+Cache.take = Cache.pop
 
 return Cache
