@@ -108,10 +108,13 @@ local function resolve_ttl(self, ttl, base)
         ttl = self.default_ttl
     end
     ttl = tonumber(ttl)
-    if ttl == nil then
+    if type(ttl) ~= "number" or ttl ~= ttl or ttl == math.huge or ttl == -math.huge then
         ttl = tonumber(self.default_ttl) or 0
     end
     if base == nil then
+        base = now()
+    end
+    if type(base) ~= "number" or base ~= base or base == math.huge or base == -math.huge then
         base = now()
     end
     return base + ttl
@@ -290,15 +293,7 @@ function Cache:touch(key, ttl)
     if not entry then
         return false
     end
-    if ttl ~= nil then
-        local numeric_ttl = tonumber(ttl)
-        if numeric_ttl == nil then
-            numeric_ttl = tonumber(self.default_ttl) or 0
-        end
-        entry.expires = t + numeric_ttl
-    else
-        entry.expires = resolve_ttl(self, nil, t)
-    end
+    entry.expires = resolve_ttl(self, ttl, t)
     move_to_tail(self, entry)
     return true
 end
@@ -510,8 +505,13 @@ function Cache:increment(key, amount, ttl)
     end
     if amount == nil then
         amount = 1
-    elseif type(amount) ~= "number" then
-        amount = tonumber(amount) or 0
+    else
+        if type(amount) ~= "number" then
+            amount = tonumber(amount)
+        end
+        if type(amount) ~= "number" or amount ~= amount or amount == math.huge or amount == -math.huge then
+            amount = 0
+        end
     end
 
     local t = now()
@@ -529,11 +529,7 @@ function Cache:increment(key, amount, ttl)
         local new_value = base + amount
         entry.value = new_value
         if ttl ~= nil then
-            local numeric_ttl = tonumber(ttl)
-            if numeric_ttl == nil then
-                numeric_ttl = tonumber(self.default_ttl) or 0
-            end
-            entry.expires = t + numeric_ttl
+            entry.expires = resolve_ttl(self, ttl, t)
         end
         move_to_tail(self, entry)
         return new_value
@@ -617,11 +613,7 @@ function Cache:getset(key, value, ttl)
         old_value = entry.value
         entry.value = value
         if ttl ~= nil then
-            local numeric_ttl = tonumber(ttl)
-            if numeric_ttl == nil then
-                numeric_ttl = tonumber(self.default_ttl) or 0
-            end
-            entry.expires = t + numeric_ttl
+            entry.expires = resolve_ttl(self, ttl, t)
         end
         move_to_tail(self, entry)
     else
