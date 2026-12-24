@@ -553,8 +553,13 @@ function Cache:decrement(key, amount, ttl)
     end
     if amount == nil then
         amount = 1
-    elseif type(amount) ~= "number" then
-        amount = tonumber(amount) or 0
+    else
+        if type(amount) ~= "number" then
+            amount = tonumber(amount)
+        end
+        if type(amount) ~= "number" or amount ~= amount or amount == math.huge or amount == -math.huge then
+            amount = 0
+        end
     end
     return self:increment(key, -amount, ttl)
 end
