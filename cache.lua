@@ -298,6 +298,20 @@ function Cache:touch(key, ttl)
     return true
 end
 
+function Cache:persist(key)
+    if key == nil then
+        return false
+    end
+    local t = now()
+    local entry = get_live_entry(self, key, t)
+    if not entry then
+        return false
+    end
+    entry.expires = nil
+    move_to_tail(self, entry)
+    return true
+end
+
 function Cache:ttl(key)
     local t = now()
     local entry = get_live_entry(self, key, t)

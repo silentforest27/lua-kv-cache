@@ -54,6 +54,7 @@ cache:clear()
 - `clear()` removes all entries.
 - `purge()` removes expired entries.
 - `touch(key, ttl)` extends a key's TTL.
+- `persist(key)` removes a key's expiration so it never expires.
 - `ttl(key)` returns remaining TTL.
 - `keys()` returns live keys in LRU order.
 - `values()` returns live values in LRU order.

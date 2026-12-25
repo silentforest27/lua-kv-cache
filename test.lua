@@ -366,4 +366,16 @@ assert_eq(c_pop:pop("missing"), nil, "pop() should return nil for a missing key"
 assert_eq(c_pop:pop(nil), nil, "pop() should handle nil keys")
 assert_eq(c_pop:take("absent"), nil, "take alias should work")
 
+-- Test persist
+local c_persist = Cache.new({ default_ttl = 1 })
+c_persist:set("p", "value", 1)
+assert_eq(c_persist:persist("p"), true, "persist() should succeed for a live key")
+assert_eq(c_persist:get("p"), "value", "persist() should keep the value")
+assert_eq(c_persist:ttl("p"), -1, "persist() should remove the expiration")
+local start_persist = os.time()
+while os.time() == start_persist do end
+assert_eq(c_persist:get("p"), "value", "persisted key should survive expiration time")
+assert_eq(c_persist:persist("missing"), false, "persist() should fail for a missing key")
+assert_eq(c_persist:persist(nil), false, "persist() should handle nil keys")
+
 print("All tests passed!")
