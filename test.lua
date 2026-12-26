@@ -378,4 +378,18 @@ assert_eq(c_persist:get("p"), "value", "persisted key should survive expiration 
 assert_eq(c_persist:persist("missing"), false, "persist() should fail for a missing key")
 assert_eq(c_persist:persist(nil), false, "persist() should handle nil keys")
 
+-- Test non-finite default TTL fallback in resolve_ttl
+local c_nonfinite_default = Cache.new({ default_ttl = 10 })
+c_nonfinite_default.default_ttl = math.huge
+c_nonfinite_default:set("inf", "value")
+assert_eq(c_nonfinite_default:ttl("inf"), 0, "non-finite default TTL should fall back to 0")
+
+c_nonfinite_default.default_ttl = "nan"
+c_nonfinite_default:set("nan", "value")
+assert_eq(c_nonfinite_default:ttl("nan"), 0, "invalid default TTL should fall back to 0")
+
+c_nonfinite_default.default_ttl = math.huge
+c_nonfinite_default:set("badttl", "value", "not-a-number")
+assert_eq(c_nonfinite_default:ttl("badttl"), 0, "invalid per-key TTL should use validated default TTL")
+
 print("All tests passed!")

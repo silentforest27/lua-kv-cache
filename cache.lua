@@ -109,7 +109,11 @@ local function resolve_ttl(self, ttl, base)
     end
     ttl = tonumber(ttl)
     if type(ttl) ~= "number" or ttl ~= ttl or ttl == math.huge or ttl == -math.huge then
-        ttl = tonumber(self.default_ttl) or 0
+        local fallback_ttl = tonumber(self.default_ttl)
+        if type(fallback_ttl) ~= "number" or fallback_ttl ~= fallback_ttl or fallback_ttl == math.huge or fallback_ttl == -math.huge then
+            fallback_ttl = 0
+        end
+        ttl = fallback_ttl
     end
     if base == nil then
         base = now()
