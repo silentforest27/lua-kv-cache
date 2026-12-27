@@ -541,7 +541,7 @@ function Cache:increment(key, amount, ttl)
 
     if entry then
         local base = tonumber(entry.value)
-        if base == nil then
+        if type(base) ~= "number" or base ~= base or base == math.huge or base == -math.huge then
             base = 0
         end
         local new_value = base + amount

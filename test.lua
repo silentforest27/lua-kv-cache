@@ -392,4 +392,13 @@ c_nonfinite_default.default_ttl = math.huge
 c_nonfinite_default:set("badttl", "value", "not-a-number")
 assert_eq(c_nonfinite_default:ttl("badttl"), 0, "invalid per-key TTL should use validated default TTL")
 
+-- Test non-finite cached values in increment/decrement
+local c_inc_base = Cache.new({ max_size = 10 })
+c_inc_base:set("huge", math.huge)
+assert_eq(c_inc_base:increment("huge", 1), 1, "increment on a non-finite base should reset to 0")
+c_inc_base:set("nanstr", "nan")
+assert_eq(c_inc_base:increment("nanstr", 2), 2, "increment on a non-finite string base should reset to 0")
+c_inc_base:set("neghuge", -math.huge)
+assert_eq(c_inc_base:decrement("neghuge", 1), -1, "decrement on a non-finite base should reset to 0")
+
 print("All tests passed!")
