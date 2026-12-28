@@ -95,7 +95,7 @@ end
 
 local function ensure_capacity(self, t)
     purge_expired_silent(self, t)
-    if type(self.max_size) ~= "number" or self.max_size < 0 then
+    if type(self.max_size) ~= "number" or self.max_size < 0 or self.max_size == 0 then
         return
     end
     while self.n >= self.max_size and self.head do
