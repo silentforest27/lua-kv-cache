@@ -110,7 +110,7 @@ local function resolve_ttl(self, ttl, base)
     ttl = tonumber(ttl)
     if type(ttl) ~= "number" or ttl ~= ttl or ttl == math.huge or ttl == -math.huge then
         local fallback_ttl = tonumber(self.default_ttl)
-        if type(fallback_ttl) ~= "number" or fallback_ttl ~= fallback_ttl or fallback_ttl == math.huge or fallback_ttl == -math.huge then
+        if type(fallback_ttl) ~= "number" or fallback_ttl ~= fallback_ttl or fallback_ttl == math.huge or fallback_ttl == -math.huge or fallback_ttl < 0 then
             fallback_ttl = 0
         end
         ttl = fallback_ttl
