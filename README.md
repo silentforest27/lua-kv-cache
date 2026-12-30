@@ -47,10 +47,10 @@ cache:clear()
 - `pop(key)` / `take(key)` returns a value and removes it.
 - `mset(table, ttl)` stores multiple values.
 - `mget(keys)` returns values for multiple keys.
-- `exists(key)` / `has(key)` checks whether a key exists.
-- `delete(key)` removes a key.
+- `exists(key)` / `has(key)` / `contains(key)` / `has_key(key)` checks whether a key exists.
+- `delete(key)` / `del(key)` / `remove(key)` / `forget(key)` removes a key.
 - `mdelete(keys, ...)` / `mdel(...)` removes multiple keys.
-- `size()` / `count()` returns the number of live entries.
+- `size()` / `count()` / `len()` returns the number of live entries.
 - `clear()` removes all entries.
 - `purge()` removes expired entries.
 - `touch(key, ttl)` extends a key's TTL.
@@ -59,7 +59,7 @@ cache:clear()
 - `keys()` returns live keys in LRU order.
 - `values()` returns live values in LRU order.
 - `get_all()` returns a table of live key/value pairs.
-- `increment(key, amount, ttl)` and `decrement(key, amount, ttl)` update numeric values.
+- `increment(key, amount, ttl)` / `incr(...)` and `decrement(key, amount, ttl)` / `decr(...)` update numeric values.
 - `get_or_set(key, default, ttl)` / `remember(...)` / `fetch(...)` returns or creates a value.
 - `setnx(key, value, ttl)` stores only when the key is absent.
 - `getset(key, value, ttl)` replaces a value and returns the previous one.

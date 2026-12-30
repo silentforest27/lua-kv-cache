@@ -654,5 +654,13 @@ Cache.mdel = Cache.mdelete
 Cache.remember = Cache.get_or_set
 Cache.fetch = Cache.get_or_set
 Cache.take = Cache.pop
+Cache.del = Cache.delete
+Cache.remove = Cache.delete
+Cache.forget = Cache.delete
+Cache.incr = Cache.increment
+Cache.decr = Cache.decrement
+Cache.len = Cache.size
+Cache.contains = Cache.exists
+Cache.has_key = Cache.exists
 
 return Cache
