@@ -94,11 +94,15 @@ local function purge_expired_silent(self, t)
 end
 
 local function ensure_capacity(self, t)
+    local max_size = normalize_option(self.max_size, 1000)
+    if max_size < 0 then
+        max_size = 1000
+    end
     purge_expired_silent(self, t)
-    if type(self.max_size) ~= "number" or self.max_size < 0 or self.max_size == 0 then
+    if type(max_size) ~= "number" or max_size < 0 or max_size == 0 then
         return
     end
-    while self.n >= self.max_size and self.head do
+    while self.n >= max_size and self.head do
         remove_node(self, self.head)
     end
 end
@@ -180,7 +184,11 @@ local function set_entry(self, key, value, ttl, t)
         move_to_tail(self, entry)
     else
         ensure_capacity(self, t)
-        if type(self.max_size) == "number" and self.max_size <= 0 then
+        local max_size = normalize_option(self.max_size, 1000)
+        if max_size < 0 then
+            max_size = 1000
+        end
+        if type(max_size) == "number" and max_size <= 0 then
             return self
         end
         append_node(self, {
@@ -554,7 +562,11 @@ function Cache:increment(key, amount, ttl)
     end
 
     ensure_capacity(self, t)
-    if type(self.max_size) == "number" and self.max_size <= 0 then
+    local max_size = normalize_option(self.max_size, 1000)
+    if max_size < 0 then
+        max_size = 1000
+    end
+    if type(max_size) == "number" and max_size <= 0 then
         return amount
     end
     append_node(self, {
