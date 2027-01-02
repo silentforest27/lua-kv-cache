@@ -675,4 +675,26 @@ Cache.len = Cache.size
 Cache.contains = Cache.exists
 Cache.has_key = Cache.exists
 
+Cache.__len = function(self)
+    return self:size()
+end
+
+Cache.__tostring = function(self)
+    return string.format("Cache(size=%d, max_size=%s, default_ttl=%s)", self:size(), tostring(self.max_size), tostring(self.default_ttl))
+end
+
+Cache.__pairs = function(self)
+    local node = self.head
+    local t = now()
+    return function()
+        while node do
+            local current = node
+            node = node.next
+            if not is_expired(current, t) then
+                return current.key, current.value
+            end
+        end
+    end
+end
+
 return Cache
